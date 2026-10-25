@@ -241,7 +241,7 @@ void MonoLNF::drawPopupMenuBackground(juce::Graphics& g, int w, int h)
 }
 
 // ---------------- MonoContent ----------------
-MonoContent::MonoContent(MonoProcessor& p) : proc(p)
+MonoContent::MonoContent(MonoProcessor& p) : proc(p), midiBtn(p.midiLearn)
 {
     using pastel::Wave;
     setLookAndFeel(&lnf);
@@ -249,9 +249,9 @@ MonoContent::MonoContent(MonoProcessor& p) : proc(p)
     addAndMakeVisible(prevBtn); addAndMakeVisible(nextBtn);
     addAndMakeVisible(nameBtn); addAndMakeVisible(saveBtn);
     addAndMakeVisible(initBtn); addAndMakeVisible(panicBtn);
-    for (auto* b : { &undoBtn, &redoBtn, &randBtn, &mutateBtn, &locksBtn }) addAndMakeVisible(b);
+    for (auto* b : { &undoBtn, &redoBtn, &randBtn, &mutateBtn, &locksBtn, static_cast<juce::TextButton*>(&midiBtn) }) addAndMakeVisible(b);
     for (auto* b : { &prevBtn, &nextBtn, &nameBtn, &saveBtn, &initBtn, &panicBtn,
-                     &undoBtn, &redoBtn, &randBtn, &mutateBtn, &locksBtn })
+                     &undoBtn, &redoBtn, &randBtn, &mutateBtn, &locksBtn, static_cast<juce::TextButton*>(&midiBtn) })
     {
         b->setLookAndFeel(&lnf);
         b->setColour(juce::TextButton::buttonColourId, MonoColors::control);
@@ -270,6 +270,7 @@ MonoContent::MonoContent(MonoProcessor& p) : proc(p)
         proc.loadPreset(all[(size_t)npos].index);
         refreshPresetName();
     };
+    midiBtn.setColour(juce::TextButton::buttonOnColourId, MonoColors::ivory.withAlpha(0.35f));
     prevBtn.onClick = [stepPreset] { stepPreset(-1); };
     nextBtn.onClick = [stepPreset] { stepPreset(+1); };
     nameBtn.onClick = [&] { if (browser != nullptr) browser->setVisible(true); };
@@ -668,6 +669,7 @@ void MonoContent::resized()
     if (getWidth() <= 0) return;
     undoBtn.setBounds(196, 12, 28, 28);
     redoBtn.setBounds(228, 12, 28, 28);
+    midiBtn.setBounds(266, 12, 76, 28);
     // preset strip centred: < [name] >
     int x = (baseW - (28 + 4 + 300 + 4 + 28)) / 2;
     prevBtn.setBounds(x, 12, 28, 28);   x += 32;

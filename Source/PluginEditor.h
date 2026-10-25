@@ -3,6 +3,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "Parameters.h"
 #include "PastelViews.h"
+#include "MidiLearn.h"
 
 class MonoProcessor;
 class PresetBrowser;
@@ -99,6 +100,7 @@ private:
     juce::TextButton saveBtn { "SAVE" }, initBtn { "INIT" }, panicBtn { "PANIC" };
     juce::TextButton undoBtn { juce::String::fromUTF8("\xe2\x86\xb6") }, redoBtn { juce::String::fromUTF8("\xe2\x86\xb7") };
     juce::TextButton randBtn { "RANDOM" }, mutateBtn { "MUTATE" }, locksBtn { "LOCKS" };
+    pastel::MidiLearnButton midiBtn;
     juce::ComboBox* dlDivBox = nullptr;   // shown while the delay is tempo-synced
     struct MatrixRow { std::vector<juce::Component*> parts; };
     std::vector<MatrixRow> matrixRows;    // dimmed while the row has no source

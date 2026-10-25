@@ -7,6 +7,7 @@
 #include "Presets.h"
 #include "MidiArp.h"
 #include "SnapshotUndo.h"
+#include "MidiLearn.h"
 
 class MonoProcessor : public juce::AudioProcessor
 {
@@ -41,6 +42,7 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState apvts;
+    pastel::MidiLearn midiLearn { *this, "Monosynth" }; // global CC map + preset knob
     void loadPreset(int index);
     void loadInit();
     void panic();

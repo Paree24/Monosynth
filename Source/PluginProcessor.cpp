@@ -169,6 +169,17 @@ MonoProcessor::MonoProcessor()
     heldNotes.reserve(128); // never reallocates on the audio thread
     rng.setSeedRandomly();
     loadPreset(0);
+    // preset knob: step the factory list in file order, like the < > buttons
+    midiLearn.onPresetStep = [this](int delta)
+    {
+        const auto& all = getFactoryPresets();
+        if (all.empty()) return;
+        int n = (int)all.size(), pos = -1;
+        for (int i = 0; i < n; ++i)
+            if (all[(size_t)i].index == getFactorySlot()) { pos = i; break; }
+        int npos = pos < 0 ? (delta > 0 ? 0 : n - 1) : ((pos + delta) % n + n) % n;
+        loadPreset(all[(size_t)npos].index);
+    };
     undo = std::make_unique<SnapshotUndo>(*this,
         [this] { auto st = presetState(); st.setProperty("prog", currentPreset.load(), nullptr); return st; },
         [this](const juce::ValueTree& st)
@@ -340,6 +351,7 @@ static inline float softCeil(float x)
 void MonoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi){
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
+    midiLearn.process(midi); // learned CCs land before this block renders
     if (pendingPanic.exchange(false))
     {
         heldNotes.clear();
