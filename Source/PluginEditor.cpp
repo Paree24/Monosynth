@@ -59,8 +59,8 @@ MonoLNF::MonoLNF()
     pastel::Theme::faint   = MonoColors::faint;
     pastel::Theme::handle  = MonoColors::handle;
     pastel::Theme::ink     = MonoColors::ink;
-    pastel::Theme::regular = latoReg;
-    pastel::Theme::bold    = latoBold;
+    pastel::ThemeFonts::getInstance()->regular = latoReg;
+    pastel::ThemeFonts::getInstance()->bold    = latoBold;
     pastel::Theme::format  = monoFormat;
 }
 juce::Font MonoLNF::uiFont(float h) const
