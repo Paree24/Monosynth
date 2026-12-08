@@ -131,6 +131,7 @@ private:
     float smHpf = 30.0f, smHpfPk = 0.1f, smLpf = 2500.0f, smLpfRs = 0.2f;
     float smDrv = 0.2f, smSat = 0.0f, smThick = 0.3f, smM1 = 0.8f, smM2 = 0.0f, smRing = 0.0f, smNz = 0.0f;
     float smVol = 0.5f, smVca = 0.8f;
+    float smP1 = 0.0f, smT1 = 0.0f, smPw1 = 0.5f, smP2 = 0.0f, smT2 = 0.0f, smPw2 = 0.5f; // VCO pitch / fine / PW
     float limGain = 1.0f, limPeak = 0.0f;
     int idleSamples = 0; float gateG = 1.0f;
     bool fxWasOn[3] = { false, false, false }; // chorus, delay, reverb (clear stale tails on enable)

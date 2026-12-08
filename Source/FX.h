@@ -64,6 +64,7 @@ private:
         float rp = (float)pos - samples;
         while (rp < 0) rp += len;
         int i0 = (int)rp; float frac = rp - i0;
+        if (i0 >= len) { i0 -= len; frac = 0.0f; } // float rounding: never read past the end
         int i1 = (i0 + 1) % len;
         return buf[(size_t)i0] * (1 - frac) + buf[(size_t)i1] * frac;
     }
@@ -209,6 +210,8 @@ public:
         bufL.assign(maxLen, 0.0f); bufR.assign(maxLen, 0.0f);
         len = maxLen; pos = 0; lpL = lpR = 0.0f;
         smSamples = -1.0f;
+        // echo damping as a cutoff (~2 kHz), so repeats sound the same at any rate
+        kDamp = 1.0f - std::exp(-2.0f * juce::MathConstants<float>::pi * 2050.0f / (float)sr);
     }
     void process(float* L, float* R, int n, float timeMs, float fb, float mix)
     {
@@ -225,10 +228,12 @@ public:
             smSamples += (samples - smSamples) * k;
             float rp = (float)pos - smSamples;
             while (rp < 0) rp += len;
-            int i0 = (int)rp; float frac = rp - i0; int i1 = (i0 + 1) % len;
+            int i0 = (int)rp; float frac = rp - i0;
+            if (i0 >= len) { i0 -= len; frac = 0.0f; } // float rounding: never read past the end
+            int i1 = (i0 + 1) % len;
             float dL = bufL[(size_t)i0] * (1 - frac) + bufL[(size_t)i1] * frac;
             float dR = bufR[(size_t)i0] * (1 - frac) + bufR[(size_t)i1] * frac;
-            lpL += 0.25f * (dL - lpL); lpR += 0.25f * (dR - lpR); // damping
+            lpL += kDamp * (dL - lpL); lpR += kDamp * (dR - lpR); // damping
             bufL[pos] = L[i] + lpL * fb;
             bufR[pos] = R[i] + lpR * fb;
             L[i] = L[i] * (1 - mix) + dL * mix;
@@ -243,6 +248,7 @@ public:
     }
 private:
     double sampleRate = 44100.0; std::vector<float> bufL, bufR; int len = 1024, pos = 0; float lpL = 0, lpR = 0;
+    float kDamp = 0.25f;
     float smSamples = -1.0f;
 };
 

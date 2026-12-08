@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Prefer the local JUCE checkout (fast, pinned). Override with -DJUCE_DIR=...
 if(NOT DEFINED JUCE_DIR)
-  set(JUCE_DIR "/home/paree/ai_experiments/Nanoberg/JUCE")
+  set(JUCE_DIR "/home/paree/ai_experiments/JUCE")
 endif()
 if(EXISTS "${JUCE_DIR}/CMakeLists.txt")
   add_subdirectory(${JUCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/JUCE)

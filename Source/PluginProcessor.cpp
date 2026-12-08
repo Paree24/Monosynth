@@ -211,6 +211,10 @@ void MonoProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     smHpf = d0.hpfCut; smHpfPk = d0.hpfPeak; smLpf = d0.lpfCut; smLpfRs = d0.lpfRes;
     smDrv = d0.drive; smSat = d0.satAmt; smThick = d0.thick; smM1 = d0.mix1; smM2 = d0.mix2; smRing = d0.ring; smNz = d0.noise;
     smVol = d0.volume; smVca = d0.vca;
+    smP1 = d0.vco1pitch; smT1 = d0.vco1tune; smPw1 = d0.vco1pw;
+    smP2 = d0.vco2pitch; smT2 = d0.vco2tune; smPw2 = d0.vco2pw;
+    // the 2x oversampler's halfband pair delays the output by 31 samples
+    setLatencySamples(31);
     limGain = 1.0f; limPeak = 0.0f; mgSmooth = 0.0f; bendSm = bendSemis;
 }
 
@@ -404,6 +408,8 @@ void MonoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
     const float tHpf = p.hpfCut, tHpfPk = p.hpfPeak, tLpf = p.lpfCut, tLpfRs = p.lpfRes;
     const float tDrv = p.drive, tM1 = p.mix1, tM2 = p.mix2, tRing = p.ring, tNz = p.noise;
     const float tVol = p.volume, tVca = p.vca, tSat = p.satAmt, tThk = p.thick;
+    const float tP1 = p.vco1pitch, tT1 = p.vco1tune, tPw1 = p.vco1pw;
+    const float tP2 = p.vco2pitch, tT2 = p.vco2tune, tPw2 = p.vco2pw;
     voice.setModel(p.fmodel);
     voice.updateEnvelopes(p);
 
@@ -425,6 +431,12 @@ void MonoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
         smNz += (tNz - smNz) * smK;            p.noise = smNz;
         smVol += (tVol - smVol) * smK;         p.volume = smVol;
         smVca += (tVca - smVca) * smK;         p.vca = smVca;
+        smP1 += (tP1 - smP1) * smK;            p.vco1pitch = smP1;
+        smT1 += (tT1 - smT1) * smK;            p.vco1tune = smT1;
+        smPw1 += (tPw1 - smPw1) * smK;         p.vco1pw = smPw1;
+        smP2 += (tP2 - smP2) * smK;            p.vco2pitch = smP2;
+        smT2 += (tT2 - smT2) * smK;            p.vco2tune = smT2;
+        smPw2 += (tPw2 - smPw2) * smK;         p.vco2pw = smPw2;
         bendSm += (bendSemis - bendSm) * smK;  p.pitchBend = bendSm; // added after the glide slew
 
         float mgRaw = mg.next(rateHz, p.mgWave, rng);
@@ -476,9 +488,13 @@ void MonoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
         const float thr = 0.7f;
         bool limOn = p.limiter;
         bool anyActive = voice.active;
-        if (anyActive) idleSamples = 0; else idleSamples += numSamples;
-        bool shouldClose = idleSamples > (int) (6.0 * cachedSr);
         int nch = buffer.getNumChannels();
+        // close only once the output itself (FX tails included) has stayed
+        // below -90 dBFS for 1 s: a fixed 6 s after the voice cut long echoes
+        float blockPeak = 0.0f;
+        for (int ch = 0; ch < nch; ++ch) blockPeak = juce::jmax(blockPeak, buffer.getMagnitude(ch, 0, numSamples));
+        if (anyActive || blockPeak > 3.2e-5f) idleSamples = 0; else idleSamples += numSamples;
+        bool shouldClose = idleSamples > (int) (1.0 * cachedSr);
         bool wasOpen = gateG > 0.0f;
         for (int s = 0; s < numSamples; ++s)
         {

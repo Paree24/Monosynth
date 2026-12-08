@@ -60,7 +60,7 @@ class EnvADSR
 public:
     // invalidate every cached time so the next setParams() rebuilds all
     // coefficients for the new rate (not just the attack)
-    void setSampleRate(double sr) { sampleRate = sr; att = dec = rel = -1.0f; }
+    void setSampleRate(double sr) { sampleRate = sr; att = dec = rel = -1.0f; kSus = 0.0f; }
     // Cheap to call every block: coefficients are only recomputed on change,
     // so knob moves reach held notes (sustain/release apply immediately).
     void setParams(float a, float d, float s, float r)
@@ -78,9 +78,9 @@ public:
             ka = 1.0f - std::exp(-1.0f / (tau * sr));
         }
         if (d != dec) { dec = d; kd = 1.0f - std::exp(-3.0f / (dec * sr)); }
+        if (kSus <= 0.0f) kSus = 1.0f - std::exp(-1.0f / (0.010f * sr)); // ~10 ms sustain glide
         if (r != rel) { rel = r; kr = std::exp(-3.0f / (rel * sr)); }
-        sus = s;
-        if (state == State::Sustain) level = sus;
+        sus = s; // a held note glides to it in next(): stepping here zippered the VCA
     }
     // envelope extras (both 0 = a plain ADSR): EG1 DELAY holds the attack off
     // after the gate opens; EG2 HOLD keeps the gate open for at least that
@@ -126,7 +126,7 @@ public:
                 level += (sus - level) * kd;
                 if (std::fabs(level - sus) < 0.002f) { level = sus; state = State::Sustain; }
                 return level;
-            case State::Sustain: return sus;
+            case State::Sustain: level += (sus - level) * kSus; return level; // live knob: glide, never step
             case State::Release:
                 level *= kr;
                 if (level < 0.0006f) { level = 0.0f; state = State::Idle; return 0.0f; }
@@ -142,7 +142,7 @@ private:
     State state = State::Idle;
     double sampleRate = 44100.0;
     float att = -1.0f, dec = -1.0f, sus = 0.7f, rel = -1.0f, level = 0.0f;
-    float ka = 0.0f, kd = 0.0f, kr = 0.0f;
+    float ka = 0.0f, kd = 0.0f, kr = 0.0f, kSus = 0.0f;
 };
 
 // ---------------- Modulation generator (LFO) ----------------

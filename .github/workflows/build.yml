@@ -62,7 +62,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             label: macOS
             vst3: build/Monosynth_artefacts/Release/VST3/Monosynth.vst3
             standalone: build/Monosynth_artefacts/Release/Standalone/Monosynth.app
